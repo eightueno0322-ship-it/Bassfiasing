@@ -101,16 +101,33 @@ async function startCamera(){
  try{
   status.textContent='超広角カメラを探しています…';
   if(!navigator.mediaDevices?.getUserMedia)throw new Error('SafariでHTTPSから開いてください');
-  const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  let devices=await navigator.mediaDevices.enumerateDevices();let ultra=devices.filter(d=>d.kind==='videoinput').find(d=>/ultra.?wide|超広角|0\.5|back.*2|rear.*2/i.test(d.label));
-  const base={audio:false,video:ultra?{deviceId:{exact:ultra.deviceId},width:{ideal:1920},height:{ideal:1080}}:{facingMode:mobile?{ideal:'environment'}:'user',width:{ideal:1920},height:{ideal:1080}}};
-  camStream=await navigator.mediaDevices.getUserMedia(base);
+  // iPhoneでは最初から背面カメラを「必須」で指定。前面カメラへの自動フォールバックはしない。
+  const videoConstraints={facingMode:{exact:'environment'},width:{ideal:1920},height:{ideal:1080}};
+  try{
+   camStream=await navigator.mediaDevices.getUserMedia({audio:false,video:videoConstraints});
+  }catch(backErr){
+   // exact指定に対応しない端末向け。environmentを優先し、userには切り替えない。
+   camStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+  }
+  let track=camStream.getVideoTracks()[0],settings=track.getSettings();
+  // 権限取得後ならiOSでもカメラ名が見えることがある。背面の超広角が特定できた場合だけ切り替える。
+  const devices=await navigator.mediaDevices.enumerateDevices();
+  const backCameras=devices.filter(d=>d.kind==='videoinput' && /back|rear|背面|environment/i.test(d.label));
+  const ultra=backCameras.find(d=>/ultra.?wide|超広角|0[,.]?5|\.5x/i.test(d.label));
+  if(ultra && ultra.deviceId && ultra.deviceId!==settings.deviceId){
+   const oldStream=camStream;
+   try{
+    camStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{deviceId:{exact:ultra.deviceId},width:{ideal:1920},height:{ideal:1080}}});
+    oldStream.getTracks().forEach(t=>t.stop());
+    track=camStream.getVideoTracks()[0];settings=track.getSettings();
+   }catch(e){camStream=oldStream;track=camStream.getVideoTracks()[0];settings=track.getSettings();}
+  }
   const video=document.querySelector('#cam');video.srcObject=camStream;await video.play();document.querySelector('#camBox').style.display='block';
-  let track=camStream.getVideoTracks()[0],settings=track.getSettings();document.querySelector('#camLabel').textContent=ultra?'ULTRA-WIDE 0.5x':'WIDE CAMERA';
+  document.querySelector('#camLabel').textContent=ultra?'BACK ULTRA-WIDE 0.5x':'BACK CAMERA';
   const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
   const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
   handLandmarker=await vision.HandLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
-  document.querySelector('#mode').textContent='広角・両手カメラ認識';status.textContent=ultra?'超広角レンズで両手認識中':'カメラ起動完了。超広角レンズが見つからないため標準背面カメラです';
+  document.querySelector('#mode').textContent='広角・両手カメラ認識';status.textContent=ultra?'背面の超広角レンズで両手認識中':'背面カメラで両手認識中（超広角レンズ名は取得できませんでした）';
  }catch(err){console.error(err);status.textContent='カメラ起動失敗：'+(err.message||'タッチ操作で遊べます');say('カメラを利用できません')}
 }
 document.querySelector('#cameraBtn').onclick=startCamera;
