@@ -84,7 +84,7 @@ const reel=new THREE.Mesh(new THREE.TorusGeometry(.23,.045,8,18),new THREE.MeshS
 const lure=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12),new THREE.MeshStandardMaterial({color:0xff7a28,metalness:.3,roughness:.3}));lure.visible=false;scene.add(lure);
 const line=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xe8e4c8}));scene.add(line);line.visible=false;
 const fish=new THREE.Group();scene.add(fish);const body=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshStandardMaterial({color:0x688c43,roughness:.48}));body.scale.set(.85,.42,.28);fish.add(body);const tail=new THREE.Mesh(new THREE.ConeGeometry(.27,.48,5),new THREE.MeshStandardMaterial({color:0x78964b}));tail.rotation.x=Math.PI/2;tail.position.z=.52;fish.add(tail);fish.visible=false;
-let yaw=0,pitch=-.06,moveX=0,moveY=0,castActive=false,castT=0,lurePos=new THREE.Vector3(),castDist=0,fishBiting=false,reeling=false,lastGestureCast=0,prevHands=null,handLandmarker=null,camStream=null;
+let yaw=0,pitch=-.06,moveX=0,moveY=0,castActive=false,castT=0,lurePos=new THREE.Vector3(),castDist=0,fishBiting=false,reeling=false,lastGestureCast=0,prevHands=null,handLandmarker=null,camStream=null,reelPulseUntil=0,circleAnglePrev=null,circleAccum=0;
 camera.position.set(0,1.7,9);const status=document.querySelector('#status'),toast=document.querySelector('#toast');function say(t){toast.textContent=t;clearTimeout(say.timer);say.timer=setTimeout(()=>toast.textContent='',1800)}
 function cast(){if(castActive)return;castActive=true;castT=0;fishBiting=false;reeling=false;const dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);lurePos.copy(camera.position).addScaledVector(dir,2.3);lurePos.y=Math.max(.6,lurePos.y+1);castDist=0;lure.visible=true;line.visible=true;fish.visible=false;document.querySelector('#distance').textContent='キャスト中';status.textContent='ルアーをキャスト！';say('CAST!')}
 function reelIn(){if(!castActive){say('先にキャストしよう');return}reeling=true;status.textContent='リールを巻いています'}
@@ -143,8 +143,62 @@ async function startCamera(){
  }catch(err){console.error(err);status.textContent='カメラ起動失敗：'+(err.message||'タッチ操作で遊べます');say('カメラを利用できません')}
 }
 document.querySelector('#cameraBtn').onclick=startCamera;
-function trackHands(now){if(!handLandmarker)return;const video=document.querySelector('#cam');if(video.readyState<2)return;try{const result=handLandmarker.detectForVideo(video,now);if(result.landmarks?.length>=1){const a=result.landmarks[0][0],x=1-a.x,y=a.y;if(prevHands){const dx=x-prevHands.x,dy=y-prevHands.y;if(dy<-.095&&Math.abs(dx)<.16&&now-lastGestureCast>1800&&!castActive){cast();lastGestureCast=now}yaw-=dx*.22;pitch=THREE.MathUtils.clamp(pitch+dy*.16,-1.1,1.1)}prevHands={x,y};status.textContent='広角で片手認識中 — 手を上に振るとキャスト'}else{prevHands=null;status.textContent='片手をカメラに映してください'}}catch(e){console.warn(e)}}
-const clock=new THREE.Clock();function animate(now){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);trackHands(now||performance.now());
+function trackHands(now){
+ if(!handLandmarker)return;
+ const video=document.querySelector('#cam');if(video.readyState<2)return;
+ try{
+  const result=handLandmarker.detectForVideo(video,now);
+  if(result.landmarks?.length){
+   // MediaPipe receives the original camera frame. Mirror X once so gestures
+   // follow the mirrored preview shown to the player.
+   const lm=result.landmarks[0],wrist=lm[0],x=1-wrist.x,y=wrist.y;
+   if(prevHands){
+    const dx=x-prevHands.x,dy=y-prevHands.y;
+    // Cast: a clear upward wrist swipe while the lure is not already out.
+    if(!castActive&&dy<-.055&&Math.abs(dx)<.28&&now-lastGestureCast>1100){
+     cast();lastGestureCast=now;circleAccum=0;circleAnglePrev=null;
+    }
+    // Look control remains available, but a cast swipe itself is not used
+    // as a camera movement sample.
+    if(!( !castActive && dy<-.055 && Math.abs(dx)<.28 )){
+     yaw-=dx*.22;
+     pitch=THREE.MathUtils.clamp(pitch+dy*.16,-1.1,1.1);
+    }
+   }
+   prevHands={x,y};
+   // Reel: while the lure is out, move the wrist in a circle around the
+   // center of the camera view. Each complete revolution gives one reel pulse.
+   if(castActive){
+    const rx=x-.5,ry=y-.5,r=Math.hypot(rx,ry);
+    if(r>.10&&r<.46){
+     const angle=Math.atan2(ry,rx);
+     if(circleAnglePrev!==null){
+      let da=angle-circleAnglePrev;
+      if(da>Math.PI)da-=Math.PI*2;
+      if(da< -Math.PI)da+=Math.PI*2;
+      if(Math.abs(da)<.8)circleAccum+=da;
+      if(Math.abs(circleAccum)>=Math.PI*2){
+       reeling=true;reelPulseUntil=now+650;
+       circleAccum=0;
+       status.textContent='手の1回転をリールに反映！';
+      }
+     }
+     circleAnglePrev=angle;
+    }else{
+     circleAnglePrev=null;circleAccum=0;
+    }
+   }else{
+    circleAnglePrev=null;circleAccum=0;
+   }
+   status.textContent=status.textContent.includes('1回転')&&now<reelPulseUntil
+    ?status.textContent:'片手認識中 — 上に振るとキャスト／投げた後は円を描くと巻く';
+  }else{
+   prevHands=null;circleAnglePrev=null;circleAccum=0;
+   status.textContent='片手をカメラに映してください';
+  }
+ }catch(e){console.warn(e)}
+}
+const clock=new THREE.Clock();function animate(now){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);trackHands(now||performance.now());if(reeling&&now>reelPulseUntil)reeling=false;
  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-moveY,s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveX;const motion=forward.multiplyScalar(f).add(right.multiplyScalar(s));if(motion.length()>1)motion.normalize();camera.position.addScaledVector(motion,dt*5);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-105,105);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-120,13);camera.position.y=1.7;camera.rotation.set(pitch,yaw,0);rodGroup.rotation.z=castActive?Math.sin(castT*7)*.1:Math.sin(now*.001)*.012;
  if(castActive){castT+=dt;const dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);if(reeling)lurePos.lerp(camera.position.clone().addScaledVector(dir,1.8),Math.min(1,dt*1.8));else{const travel=Math.min(1,castT/1.1),target=camera.position.clone().addScaledVector(dir,Math.min(30,castT*17));target.y=.25+Math.sin(travel*Math.PI)*2.5;lurePos.lerp(target,Math.min(1,dt*5));castDist=Math.max(castDist,camera.position.distanceTo(lurePos))}
  lure.position.copy(lurePos);line.geometry.setFromPoints([camera.position.clone().add(new THREE.Vector3(.5,-.4,-.9).applyEuler(camera.rotation)),lurePos]);
