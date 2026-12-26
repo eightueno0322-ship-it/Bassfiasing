@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BASS FISHING - Prototype 0.1</title>
+<title>BASS FISHING - Prototype 0.2 Wide</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07131a;color:#fff}
@@ -22,7 +22,7 @@
 #buttons{position:absolute;right:18px;bottom:24px;display:flex;gap:10px;pointer-events:auto}
 button{border:1px solid #ffffff70;background:#102b35dd;color:white;border-radius:14px;padding:13px 15px;font-weight:750;font-size:13px;touch-action:manipulation}
 button:active{background:#276174}
-#camBox{position:absolute;right:12px;bottom:12px;width:150px;aspect-ratio:4/3;border:1px solid #ffffff66;border-radius:10px;overflow:hidden;background:#000;display:none}
+#camBox{position:absolute;right:12px;bottom:12px;width:220px;aspect-ratio:4/3;border:1px solid #ffffff66;border-radius:10px;overflow:hidden;background:#000;display:none}
 #cam{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 #camLabel{position:absolute;left:5px;top:4px;background:#0009;padding:2px 5px;border-radius:4px;font-size:10px}
 #start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#07131acc,#07131af2);z-index:5;padding:20px}
@@ -32,201 +32,100 @@ button:active{background:#276174}
 #start .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 #start button{flex:1;min-width:130px}
 #permission{font-size:12px;color:#9fb5bd;margin-top:12px}
-@media (pointer:coarse){#stick{display:block}#help{bottom:154px}#camBox{bottom:155px;width:116px}}
+@media(pointer:coarse){#stick{display:block}#help{bottom:154px}#camBox{bottom:155px;width:min(44vw,190px)}}
 </style>
 </head>
 <body>
 <div id="game"></div>
 <div id="hud">
- <div id="brand" class="panel">🎣 BASS FISHING <span style="opacity:.65">PROTOTYPE 0.1.1</span></div>
+ <div id="brand" class="panel">🎣 BASS FISHING <span style="opacity:.65">PROTOTYPE 0.2 WIDE</span></div>
  <div id="stats" class="panel">MODE：<span id="mode">タッチ / キーボード</span><br>CAST：<span id="distance">--</span><br>FISH：<span id="fishState">探索中</span></div>
  <div id="aim"></div><div id="toast"></div>
  <div id="help" class="panel"><div id="status">準備完了</div>
  PC：WASD移動・マウスで視点・クリックでキャスト・Rでリール<br>
  スマホ：左下スティックで移動・画面ドラッグで視点・右ボタンで操作<br>
- カメラ操作は「カメラ開始」から許可してください。両手認識はHTTPS環境が必要です。</div>
+ 視点は広角FOV 100°。カメラは超広角レンズが使える端末では0.5倍相当を優先します。</div>
 </div>
 <div id="controls">
  <div id="stick"><div id="nub"></div></div>
- <div id="buttons">
-  <button id="castBtn">キャスト</button><button id="reelBtn">巻く</button>
- </div>
- <div id="camBox"><video id="cam" autoplay playsinline muted></video><div id="camLabel">HAND CAMERA</div></div>
+ <div id="buttons"><button id="castBtn">キャスト</button><button id="reelBtn">巻く</button></div>
+ <div id="camBox"><video id="cam" autoplay playsinline muted></video><div id="camLabel">WIDE HAND CAMERA</div></div>
 </div>
-<div id="start">
- <div id="startCard">
-  <h1>BASS FISHING</h1><div style="color:#8fc7b6;font-weight:700">3D FISHING SIMULATOR</div>
-  <p>開発版 0.1.1 — 湖を歩き、ロッドを振ってキャストする最初の試作です。PC・スマートフォンに対応しています。</p>
-  <p><b>操作：</b> PCはWASD＋マウス。スマホは左下スティック＋画面ドラッグ。キャスト後は「巻く」でルアーを回収できます。</p>
-  <div class="row"><button id="playBtn">ゲーム開始</button><button id="cameraBtn">カメラ開始</button></div>
-  <div id="permission">iPhoneでは「ファイル」のプレビューではなくSafariで開いてください。カメラは任意です。許可しなくても通常操作で遊べます。スマホは背面カメラを優先します。</div>
- </div>
-</div>
-
+<div id="start"><div id="startCard">
+ <h1>BASS FISHING</h1><div style="color:#8fc7b6;font-weight:700">3D FISHING SIMULATOR</div>
+ <p>開発版 0.2 — ゲーム視点を広角化し、手のカメラは端末の超広角レンズ（0.5倍相当）があれば優先します。</p>
+ <p><b>操作：</b> PCはWASD＋マウス。スマホは左下スティック＋画面ドラッグ。キャスト後は「巻く」でルアーを回収できます。</p>
+ <div class="row"><button id="playBtn">ゲーム開始</button><button id="cameraBtn">広角カメラ開始</button></div>
+ <div id="permission">iPhoneではSafariで開いてください。カメラは任意です。超広角レンズの選択可否は端末・ブラウザに依存します。</div>
+</div></div>
 <script>
-(() => {
-  const start = document.getElementById('start');
-  const permission = document.getElementById('permission');
-  document.getElementById('playBtn').addEventListener('click', () => {
-    start.style.display = 'none';
-  });
-  document.getElementById('cameraBtn').addEventListener('click', () => {
-    permission.textContent = 'カメラを準備しています。ゲーム本体の読み込みが完了してから再度お試しください。';
-  });
-  window.addEventListener('error', (event) => {
-    if (event.message) {
-      permission.textContent = '読み込みエラー：' + event.message + '。Safari / Chromeで開き、インターネット接続を確認してください。';
-    }
-  });
-  window.addEventListener('unhandledrejection', (event) => {
-    const reason = event.reason && (event.reason.message || String(event.reason));
-    permission.textContent = 'ゲームの読み込みに失敗：' + (reason || '不明なエラー') + '。Safari / Chromeで開き、インターネット接続を確認してください。';
-  });
+(()=>{const start=document.getElementById('start'),permission=document.getElementById('permission');
+ document.getElementById('playBtn').addEventListener('click',()=>start.style.display='none');
+ window.addEventListener('error',e=>{if(e.message)permission.textContent='読み込みエラー：'+e.message});
+ window.addEventListener('unhandledrejection',e=>permission.textContent='読み込みエラー：'+(e.reason?.message||String(e.reason)));
 })();
 </script>
-
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
 const root=document.querySelector('#game');
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bc6d1); scene.fog=new THREE.Fog(0x9bc6d1,35,180);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,300);
-camera.rotation.order='YXZ';
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
-root.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xd9f2ff,0x34533a,2));
-const sun=new THREE.DirectionalLight(0xfff0d1,2.2);sun.position.set(-35,55,25);sun.castShadow=true;scene.add(sun);
-
-// terrain
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220,1,1),new THREE.MeshStandardMaterial({color:0x496b43,roughness:1}));
-ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
-// lake
-const water=new THREE.Mesh(new THREE.PlaneGeometry(150,150,80,80),new THREE.MeshStandardMaterial({color:0x287f99,roughness:.24,metalness:.12,transparent:true,opacity:.91}));
-water.rotation.x=-Math.PI/2;water.position.set(0,-.02,-48);scene.add(water);
-// shore bank
-const bank=new THREE.Mesh(new THREE.BoxGeometry(220,.8,15),new THREE.MeshStandardMaterial({color:0x887b55}));bank.position.set(0,-.35,2);scene.add(bank);
-// distant hills
-for(let i=0;i<18;i++){const h=10+Math.random()*19,r=8+Math.random()*13;const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),new THREE.MeshStandardMaterial({color:i%2?0x426c50:0x527b59}));m.position.set((Math.random()-.5)*190,h/2-1,-75-Math.random()*70);scene.add(m)}
-// trees around lake edges
-for(let i=0;i<95;i++){const x=(Math.random()-.5)*190,z=-5-Math.random()*100;if(Math.abs(x)<12&&z>-35)continue;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.35,3,7),new THREE.MeshStandardMaterial({color:0x60452d}));trunk.position.set(x,1.3,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(2+Math.random()*1.5,5+Math.random()*3,7),new THREE.MeshStandardMaterial({color:0x24543b}));crown.position.set(x,5,z);scene.add(crown)}
-// rocks
-for(let i=0;i<25;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.5+Math.random()*1.2,0),new THREE.MeshStandardMaterial({color:0x6b746e,roughness:1}));rock.position.set((Math.random()-.5)*70,.2, -8-Math.random()*55);rock.scale.y=.5;scene.add(rock)}
-// rod in first person
-const rodGroup=new THREE.Group();camera.add(rodGroup);scene.add(camera);
-const rodMat=new THREE.MeshStandardMaterial({color:0x292d2b,metalness:.35,roughness:.35});
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc6d1);scene.fog=new THREE.Fog(0x9bc6d1,55,230);
+const camera=new THREE.PerspectiveCamera(100,innerWidth/innerHeight,.1,350);camera.rotation.order='YXZ';
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9f2ff,0x34533a,2));const sun=new THREE.DirectionalLight(0xfff0d1,2.2);sun.position.set(-35,55,25);sun.castShadow=true;scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.MeshStandardMaterial({color:0x496b43,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+const water=new THREE.Mesh(new THREE.PlaneGeometry(170,170,80,80),new THREE.MeshStandardMaterial({color:0x287f99,roughness:.24,metalness:.12,transparent:true,opacity:.91}));water.rotation.x=-Math.PI/2;water.position.set(0,-.02,-52);scene.add(water);
+const bank=new THREE.Mesh(new THREE.BoxGeometry(240,.8,16),new THREE.MeshStandardMaterial({color:0x887b55}));bank.position.set(0,-.35,2);scene.add(bank);
+for(let i=0;i<22;i++){const h=10+Math.random()*19,r=8+Math.random()*13,m=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),new THREE.MeshStandardMaterial({color:i%2?0x426c50:0x527b59}));m.position.set((Math.random()-.5)*210,h/2-1,-85-Math.random()*85);scene.add(m)}
+for(let i=0;i<105;i++){const x=(Math.random()-.5)*205,z=-5-Math.random()*110;if(Math.abs(x)<12&&z>-35)continue;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.35,3,7),new THREE.MeshStandardMaterial({color:0x60452d}));trunk.position.set(x,1.3,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(2+Math.random()*1.5,5+Math.random()*3,7),new THREE.MeshStandardMaterial({color:0x24543b}));crown.position.set(x,5,z);scene.add(crown)}
+for(let i=0;i<30;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.5+Math.random()*1.2,0),new THREE.MeshStandardMaterial({color:0x6b746e,roughness:1}));rock.position.set((Math.random()-.5)*80,.2,-8-Math.random()*60);rock.scale.y=.5;scene.add(rock)}
+const rodGroup=new THREE.Group();camera.add(rodGroup);scene.add(camera);const rodMat=new THREE.MeshStandardMaterial({color:0x292d2b,metalness:.35,roughness:.35});
 const rod=new THREE.Mesh(new THREE.CylinderGeometry(.035,.075,3.5,10),rodMat);rod.rotation.x=-Math.PI/2+.12;rod.position.set(.48,-.43,-1.05);rodGroup.add(rod);
 const reel=new THREE.Mesh(new THREE.TorusGeometry(.23,.045,8,18),new THREE.MeshStandardMaterial({color:0xb8bfc0,metalness:.8,roughness:.22}));reel.position.set(.43,-.62,-.7);reel.rotation.y=.5;rodGroup.add(reel);
-const handle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.42,8),new THREE.MeshStandardMaterial({color:0x15191b}));handle.position.set(.65,-.62,-.72);handle.rotation.z=Math.PI/2;rodGroup.add(handle);
-
-// lure, line and fish
 const lure=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12),new THREE.MeshStandardMaterial({color:0xff7a28,metalness:.3,roughness:.3}));lure.visible=false;scene.add(lure);
-const lineGeom=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);const line=new THREE.Line(lineGeom,new THREE.LineBasicMaterial({color:0xe8e4c8}));scene.add(line);line.visible=false;
-const fish=new THREE.Group();scene.add(fish);
-const fishBody=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshStandardMaterial({color:0x688c43,roughness:.48}));fishBody.scale.set(.85,.42,.28);fish.add(fishBody);
-const fishTail=new THREE.Mesh(new THREE.ConeGeometry(.27,.48,5),new THREE.MeshStandardMaterial({color:0x78964b}));fishTail.rotation.x=Math.PI/2;fishTail.position.z=.52;fish.add(fishTail);fish.visible=false;
-const fin=new THREE.Mesh(new THREE.ConeGeometry(.18,.42,4),new THREE.MeshStandardMaterial({color:0x9b9a4b}));fin.position.y=.34;fish.add(fin);
-
-let yaw=0,pitch=-.06,vel=0,moveX=0,moveY=0,castActive=false,castT=0,lurePos=new THREE.Vector3(),castDist=0,fishBiting=false,reeling=false,fishTimer=0;
-camera.position.set(0,1.7,9);
-const status=document.querySelector('#status'),toast=document.querySelector('#toast');
-function say(t){toast.textContent=t;clearTimeout(say.timer);say.timer=setTimeout(()=>toast.textContent='',1800)}
+const line=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xe8e4c8}));scene.add(line);line.visible=false;
+const fish=new THREE.Group();scene.add(fish);const body=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshStandardMaterial({color:0x688c43,roughness:.48}));body.scale.set(.85,.42,.28);fish.add(body);const tail=new THREE.Mesh(new THREE.ConeGeometry(.27,.48,5),new THREE.MeshStandardMaterial({color:0x78964b}));tail.rotation.x=Math.PI/2;tail.position.z=.52;fish.add(tail);fish.visible=false;
+let yaw=0,pitch=-.06,moveX=0,moveY=0,castActive=false,castT=0,lurePos=new THREE.Vector3(),castDist=0,fishBiting=false,reeling=false,lastGestureCast=0,prevHands=null,handLandmarker=null,camStream=null;
+camera.position.set(0,1.7,9);const status=document.querySelector('#status'),toast=document.querySelector('#toast');function say(t){toast.textContent=t;clearTimeout(say.timer);say.timer=setTimeout(()=>toast.textContent='',1800)}
 function cast(){if(castActive)return;castActive=true;castT=0;fishBiting=false;reeling=false;const dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);lurePos.copy(camera.position).addScaledVector(dir,2.3);lurePos.y=Math.max(.6,lurePos.y+1);castDist=0;lure.visible=true;line.visible=true;fish.visible=false;document.querySelector('#distance').textContent='キャスト中';status.textContent='ルアーをキャスト！';say('CAST!')}
-function reelIn(){if(!castActive){say('先にキャストしよう');return}reeling=true;status.textContent='リールを巻いています';}
-document.querySelector('#castBtn').onclick=cast;document.querySelector('#reelBtn').onclick=reelIn;
-document.querySelector('#playBtn').onclick=()=>document.querySelector('#start').style.display='none';
-document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')cast();if(e.key.toLowerCase()==='r')reelIn()});
-document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-const keys={};
+function reelIn(){if(!castActive){say('先にキャストしよう');return}reeling=true;status.textContent='リールを巻いています'}
+document.querySelector('#castBtn').onclick=cast;document.querySelector('#reelBtn').onclick=reelIn;document.querySelector('#playBtn').onclick=()=>document.querySelector('#start').style.display='none';
+const keys={};document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')cast();if(e.key.toLowerCase()==='r')reelIn()});document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 renderer.domElement.addEventListener('click',()=>{if(document.querySelector('#start').style.display!=='none')return;if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()});
-document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=Math.max(-1.15,Math.min(1.15,pitch))}});
-let touchLook=null;
-renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length){touchLook={x:e.touches[0].clientX,y:e.touches[0].clientY}}},{passive:true});
-renderer.domElement.addEventListener('touchmove',e=>{if(!touchLook||!e.touches.length)return;const t=e.touches[0];yaw-=(t.clientX-touchLook.x)*.004;pitch-=(t.clientY-touchLook.y)*.004;pitch=Math.max(-1.15,Math.min(1.15,pitch));touchLook={x:t.clientX,y:t.clientY}},{passive:true});
-renderer.domElement.addEventListener('touchend',()=>touchLook=null);
-const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');let stickId=null;
-stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);updateStick(e)});
-stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)updateStick(e)});
-function updateStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=39,k=Math.min(1,max/(len||1));moveX=dx*k/max;moveY=dy*k/max;nub.style.transform=`translate(${dx*k}px,${dy*k}px)`}
-function resetStick(){stickId=null;moveX=moveY=0;nub.style.transform=''}
-stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
-
-// Camera hand tracking - optional, MediaPipe Tasks Vision loaded on demand.
-let handLandmarker=null,camStream=null,lastGestureCast=0,prevHands=null;
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=THREE.MathUtils.clamp(pitch,-1.15,1.15)}});
+let touchLook=null;renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length)touchLook={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});
+renderer.domElement.addEventListener('touchmove',e=>{if(!touchLook||!e.touches.length)return;const t=e.touches[0];yaw-=(t.clientX-touchLook.x)*.004;pitch=THREE.MathUtils.clamp(pitch-(t.clientY-touchLook.y)*.004,-1.15,1.15);touchLook={x:t.clientX,y:t.clientY}},{passive:true});renderer.domElement.addEventListener('touchend',()=>touchLook=null);
+const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');let stickId=null;stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);updateStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)updateStick(e)});
+function updateStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),k=Math.min(1,39/(len||1));moveX=dx*k/39;moveY=dy*k/39;nub.style.transform=`translate(${dx*k}px,${dy*k}px)`}
+function resetStick(){stickId=null;moveX=moveY=0;nub.style.transform=''}stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
 async function startCamera(){
  try{
-  status.textContent='カメラを起動中…';
+  status.textContent='超広角カメラを探しています…';
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error('SafariでHTTPSから開いてください');
   const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  camStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:mobile?{ideal:'environment'}:'user',width:{ideal:1280},height:{ideal:720}}});
+  let devices=await navigator.mediaDevices.enumerateDevices();let ultra=devices.filter(d=>d.kind==='videoinput').find(d=>/ultra.?wide|超広角|0\.5|back.*2|rear.*2/i.test(d.label));
+  const base={audio:false,video:ultra?{deviceId:{exact:ultra.deviceId},width:{ideal:1920},height:{ideal:1080}}:{facingMode:mobile?{ideal:'environment'}:'user',width:{ideal:1920},height:{ideal:1080}}};
+  camStream=await navigator.mediaDevices.getUserMedia(base);
   const video=document.querySelector('#cam');video.srcObject=camStream;await video.play();document.querySelector('#camBox').style.display='block';
+  let track=camStream.getVideoTracks()[0],settings=track.getSettings();document.querySelector('#camLabel').textContent=ultra?'ULTRA-WIDE 0.5x':'WIDE CAMERA';
   const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
   const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
   handLandmarker=await vision.HandLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});
-  document.querySelector('#mode').textContent='両手カメラ認識';
-  status.textContent='両手をカメラに映してください';
- }catch(err){console.error(err);status.textContent='カメラ起動失敗：タッチ操作で遊べます';say('カメラを利用できません')}
+  document.querySelector('#mode').textContent='広角・両手カメラ認識';status.textContent=ultra?'超広角レンズで両手認識中':'カメラ起動完了。超広角レンズが見つからないため標準背面カメラです';
+ }catch(err){console.error(err);status.textContent='カメラ起動失敗：'+(err.message||'タッチ操作で遊べます');say('カメラを利用できません')}
 }
 document.querySelector('#cameraBtn').onclick=startCamera;
-function trackHands(now){
- if(!handLandmarker)return;
- const video=document.querySelector('#cam');if(video.readyState<2)return;
- try{
-  const result=handLandmarker.detectForVideo(video,now);
-  if(result.landmarks&&result.landmarks.length>=2){
-   const a=result.landmarks[0][0],b=result.landmarks[1][0];
-   const centerX=(a.x+b.x)/2,centerY=(a.y+b.y)/2;
-   if(prevHands){
-    const dx=centerX-prevHands.x,dy=centerY-prevHands.y;
-    // A quick two-hand forward/upward sweep triggers a cast.
-    if(dy<-.095&&Math.abs(dx)<.16&&now-lastGestureCast>1800&& !castActive){
-      cast();lastGestureCast=now;
-    }
-    // Gentle hand movement nudges the virtual rod direction.
-    yaw-=dx*.22; pitch=Math.max(-1.1,Math.min(1.1,pitch+dy*.16));
-   }
-   prevHands={x:centerX,y:centerY};
-   status.textContent='両手認識中 — 腕を前に振るとキャスト';
-  }else{prevHands=null;status.textContent='両手をカメラに映してください'}
- }catch(e){console.warn(e)}
-}
-const clock=new THREE.Clock();
-function animate(now){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
- trackHands(now||performance.now());
- const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
- const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
- let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-moveY;
- let s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveX;
- const motion=forward.multiplyScalar(f).add(right.multiplyScalar(s));
- if(motion.length()>1)motion.normalize();
- camera.position.addScaledVector(motion,dt*5);
- camera.position.x=THREE.MathUtils.clamp(camera.position.x,-95,95);
- camera.position.z=THREE.MathUtils.clamp(camera.position.z,-110,13);
- camera.position.y=1.7;
- camera.rotation.set(pitch,yaw,0);
- rodGroup.rotation.z=castActive?Math.sin(castT*7)*.1:Math.sin(now*.001)*.012;
- if(castActive){
-  castT+=dt;
-  const dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);
-  if(reeling){lurePos.lerp(camera.position.clone().addScaledVector(dir,1.8),Math.min(1,dt*1.8));}
-  else{
-   const travel=Math.min(1,castT/1.1);const target=camera.position.clone().addScaledVector(dir,Math.min(27,castT*17));target.y=.25+Math.sin(travel*Math.PI)*2.5;
-   lurePos.lerp(target,Math.min(1,dt*5));castDist=Math.max(castDist,camera.position.distanceTo(lurePos));
-  }
-  lure.position.copy(lurePos);
-  const linePoints=[camera.position.clone().add(new THREE.Vector3(.5,-.4,-.9).applyEuler(camera.rotation)),lurePos];
-  line.geometry.setFromPoints(linePoints);
-  if(!fishBiting&&!reeling&&castT>3.2&&Math.random()<dt*.075){fishBiting=true;fish.visible=true;fish.position.set(lurePos.x,lurePos.y-1.4,lurePos.z-1.8);document.querySelector('#fishState').textContent='バイト！';status.textContent='魚が食いついた！巻いてみよう';say('HIT! 魚が食いついた！')}
-  if(fishBiting){fish.position.x+=Math.sin(now*.009)*dt*.9;fish.position.y=.45+Math.sin(now*.012)*.16;fish.rotation.y=Math.sin(now*.006)*.35}
-  document.querySelector('#distance').textContent=Math.round(castDist*1.4)+' m';
-  if(reeling&&lurePos.distanceTo(camera.position)<2.2){castActive=false;lure.visible=false;line.visible=false;fish.visible=false;reeling=false;document.querySelector('#fishState').textContent='探索中';status.textContent='ルアーを回収しました';say('回収完了')}
+function trackHands(now){if(!handLandmarker)return;const video=document.querySelector('#cam');if(video.readyState<2)return;try{const result=handLandmarker.detectForVideo(video,now);if(result.landmarks?.length>=2){const a=result.landmarks[0][0],b=result.landmarks[1][0],x=(a.x+b.x)/2,y=(a.y+b.y)/2;if(prevHands){const dx=x-prevHands.x,dy=y-prevHands.y;if(dy<-.095&&Math.abs(dx)<.16&&now-lastGestureCast>1800&&!castActive){cast();lastGestureCast=now}yaw-=dx*.22;pitch=THREE.MathUtils.clamp(pitch+dy*.16,-1.1,1.1)}prevHands={x,y};status.textContent='広角で両手認識中 — 腕を前に振るとキャスト'}else{prevHands=null;status.textContent='両手をカメラに映してください'}}catch(e){console.warn(e)}}
+const clock=new THREE.Clock();function animate(now){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);trackHands(now||performance.now());
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-moveY,s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveX;const motion=forward.multiplyScalar(f).add(right.multiplyScalar(s));if(motion.length()>1)motion.normalize();camera.position.addScaledVector(motion,dt*5);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-105,105);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-120,13);camera.position.y=1.7;camera.rotation.set(pitch,yaw,0);rodGroup.rotation.z=castActive?Math.sin(castT*7)*.1:Math.sin(now*.001)*.012;
+ if(castActive){castT+=dt;const dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);if(reeling)lurePos.lerp(camera.position.clone().addScaledVector(dir,1.8),Math.min(1,dt*1.8));else{const travel=Math.min(1,castT/1.1),target=camera.position.clone().addScaledVector(dir,Math.min(30,castT*17));target.y=.25+Math.sin(travel*Math.PI)*2.5;lurePos.lerp(target,Math.min(1,dt*5));castDist=Math.max(castDist,camera.position.distanceTo(lurePos))}
+ lure.position.copy(lurePos);line.geometry.setFromPoints([camera.position.clone().add(new THREE.Vector3(.5,-.4,-.9).applyEuler(camera.rotation)),lurePos]);
+ if(!fishBiting&&!reeling&&castT>3.2&&Math.random()<dt*.075){fishBiting=true;fish.visible=true;fish.position.set(lurePos.x,lurePos.y-1.4,lurePos.z-1.8);document.querySelector('#fishState').textContent='バイト！';status.textContent='魚が食いついた！巻いてみよう';say('HIT! 魚が食いついた！')}
+ if(fishBiting){fish.position.x+=Math.sin(now*.009)*dt*.9;fish.position.y=.45+Math.sin(now*.012)*.16;fish.rotation.y=Math.sin(now*.006)*.35}
+ document.querySelector('#distance').textContent=Math.round(castDist*1.4)+' m';
+ if(reeling&&lurePos.distanceTo(camera.position)<2.2){castActive=false;lure.visible=false;line.visible=false;fish.visible=false;reeling=false;document.querySelector('#fishState').textContent='探索中';status.textContent='ルアーを回収しました';say('回収完了')}
  }
- water.material.opacity=.88+Math.sin(now*.001)*.025;
- renderer.render(scene,camera);
-}
+ water.material.opacity=.88+Math.sin(now*.001)*.025;renderer.render(scene,camera)}
 requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
 </script>
 </body></html>
